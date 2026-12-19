@@ -52,3 +52,24 @@
 :root[data-theme='sunrise'] .confetti i:nth-child(even) { background:#ff9741 }
 @keyframes coin-shower { to { transform:translate(var(--drift),420px) rotate(540deg) } }
 @media (prefers-reduced-motion:reduce) { .confetti { display:none } }
+
+.timer-launch { padding:4px; gap:4px; cursor:default }
+.timer-launch button,.collection-close,.vase-controls button,.reward-picker button {
+  cursor:pointer; min-height:44px; border:1px solid var(--border); border-radius:11px;
+  color:var(--text); background:var(--surface); font:inherit; font-size:14px; font-weight:650;
+}
+.timer-launch button { flex:1 1 auto; display:flex; justify-content:center; align-items:center; gap:6px; padding:8px }
+.timer-launch button span { margin:0; font-size:18px }
+.reward-picker { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; border:0; margin:0; padding:0; min-width:0 }
+.reward-picker legend { font-weight:700; font-size:14px; padding:0 0 8px }
+.reward-picker button { display:flex; align-items:center; flex-wrap:wrap; gap:5px; padding:8px; text-transform:capitalize; font-size:13px }
+.reward-picker button strong { margin-left:auto; overflow-wrap:anywhere }
+.reward-picker button[aria-pressed=true] { background:var(--surface-2); box-shadow:inset 0 0 0 2px var(--accent) }
+.reward-picker button span { font-size:19px }
+.collection { text-align:center }
+.collection svg { width:100%; max-width:300px; display:block; margin:0 auto 8px; background:var(--surface-2); border-radius:22px }
+.collection p { font-size:14px; margin:12px 0 18px; color:var(--muted) }
+.vase-controls { display:flex; justify-content:space-between; align-items:center; gap:6px; margin:12px 0; font-size:14px }
+.vase-controls button { min-width:44px; font-size:22px }
+.vase-controls button:disabled { opacity:.4; cursor:default }
+.collection-close { width:100%; background:var(--accent); color:var(--accent-text) }

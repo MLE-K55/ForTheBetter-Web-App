@@ -128,7 +128,7 @@ function App() {
   const [confirmation, setConfirmation] = useState('')
   const [resetting, setResetting] = useState(false)
   const [resetError, setResetError] = useState('')
-  const [timerSetup, setTimerSetup] = useState(false)
+  const [timerSetup, setTimerSetup] = useState<false | 'timer' | 'collection'>(false)
   const [resetDone, setResetDone] = useState(false)
   const page = journalPages[pageIndex]
   const entry = progress[page.id]
@@ -356,7 +356,7 @@ function App() {
   if (user && loadedUserId !== user.id) return <div className="loading-screen"><p>Loading your saved journal…</p></div>
 
   const timer = progress['focus-timer']
-  const timerButton = <TimerButton coins={Number(timer?.answers.coins || 0)} open={() => setTimerSetup(true)} />
+  const timerButton = <TimerButton entry={timer} open={setTimerSetup} />
   const journalEditor = <article className="journal-card">
         <div className="journal-heading"><div><span className="kicker">{page.eyebrow}</span><h2>{page.title}</h2></div>{entry?.completed && <span className="done-badge"><Check size={15} /> Complete</span>}</div>
         {page.sourceStatus === 'draft' && <p className="draft-note">This heading came from the original book. These questions are still a draft because the source PDF repeats earlier pages.</p>}
@@ -429,7 +429,7 @@ function App() {
     <FocusTimer key={user?.id || 'local'} entry={timer} setup={timerSetup} close={() => setTimerSetup(false)} save={saveTimer} />
     <dialog ref={resetDialog} className="reset-dialog" aria-labelledby="reset-title" onCancel={event => { if (resetting) event.preventDefault() }}>
       <h2 id="reset-title">Start over at Day 1?</h2>
-      <p>This permanently clears your journal answers, Brain Dump, tasks, archived goals, steps, daily habits and focus coins {user ? 'from your account across devices' : 'on this browser'}. You can’t undo this.</p>
+      <p>This permanently clears your journal answers, Brain Dump, tasks, archived goals, steps, daily habits and all four reward collections {user ? 'from your account across devices' : 'on this browser'}. You can’t undo this.</p>
       <p>Your sign-in, appearance and reminder settings stay the same.</p>
       <button className="secondary" onClick={exportData}>Download a copy first</button>
       {exportError && <p role="alert">{exportError}</p>}

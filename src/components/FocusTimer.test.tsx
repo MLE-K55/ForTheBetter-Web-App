@@ -53,3 +53,31 @@ it('caps at ten hours and gives no coin for stopping early', () => {
   expect(save.mock.calls[1][0].answers).toEqual({ end: 0, coins: 0 })
   expect(screen.queryByRole('dialog')).toBeNull()
 })
+
+it.each(['gems', 'flowers', 'spoons'])('awards one of the selected %s and keeps existing coins', kind => {
+  const initial = { answers: { coins: 8, choice: kind, [kind]: 2, end: Date.now() + 60000 }, completed: false, updatedAt: 'now' }
+  render(<Timer initial={initial} />)
+  act(() => vi.advanceTimersByTime(60000))
+  expect(save).toHaveBeenCalledTimes(1)
+  expect(save.mock.calls[0][0].answers).toEqual({ ...initial.answers, end: 0, [kind]: 3 })
+  expect(screen.getByText('3 ' + kind)).toBeTruthy()
+})
+
+it('keeps vase arrangements separate and never spends items when switching rewards', () => {
+  function Shelf() {
+    const [entry, setEntry] = useState<SavedEntry>({ answers: { coins: 6, flowers: 15, spoons: 1 }, completed: false, updatedAt: 'now' })
+    return <FocusTimer entry={entry} setup="collection" close={vi.fn} save={setEntry} />
+  }
+  render(<Shelf />)
+  fireEvent.click(screen.getByRole('button', { name: /flowers/i }))
+  expect(screen.getByText('12 in vase · 3 stored')).toBeTruthy()
+  fireEvent.click(screen.getByLabelText('Remove one from vase'))
+  fireEvent.click(screen.getByRole('button', { name: /spoons/i }))
+  expect(screen.getByText('1 in vase · 0 stored')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: /flowers/i }))
+  expect(screen.getByText('11 in vase · 4 stored')).toBeTruthy()
+  fireEvent.click(screen.getByLabelText('Add one to vase'))
+  expect(screen.getByText('15 flowers collected')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: /coins/i }))
+  expect(screen.getByText('6 coins collected')).toBeTruthy()
+})
