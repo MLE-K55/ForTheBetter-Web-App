@@ -23,11 +23,25 @@ export async function loadCloudProgress(user: User): Promise<ProgressStore> {
   } satisfies SavedEntry]))
 }
 
-export async function saveCloudEntry(user: User, pageId: string, entry: SavedEntry) {
+export async function loadJourney(user: User) {
+  const { data, error } = await supabase!.from('journal_profiles').select('reset_id,reset_day').eq('user_id', user.id).maybeSingle()
+  if (error) throw error
+  return { version: data?.reset_id ?? null, day: data?.reset_day ?? null }
+}
+
+export async function resetJourney(user: User, version: string | null, today: string) {
+  const { data, error } = await supabase!.rpc('reset_journey', { account_id: user.id, expected_id: version, today })
+    .abortSignal(AbortSignal.timeout(15000))
+  if (error || !data) throw error || new Error('No reset confirmation')
+  return data as string
+}
+
+export async function saveCloudEntry(user: User, pageId: string, entry: SavedEntry, version: string | null = null) {
   if (!supabase) return
   const { error } = await supabase.from('journal_entries').upsert({
     user_id: user.id,
     page_id: pageId,
+    reset_id: version,
     answers: entry.answers,
     completed: entry.completed,
     completed_at: entry.completedAt || null,

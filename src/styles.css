@@ -259,3 +259,20 @@ main.todo-main { width:min(100% - 28px,1120px) }
   :root:is([data-theme='lavender'],[data-theme='sunrise']) .progress-card::before { width:48% }
   :root[data-theme='lavender'] .progress-card::before { background-size:216px 120px;background-position:0 0 }
 }
+
+.reset-link,.reset-dialog>.secondary {
+  display:flex; align-items:center; gap:8px; min-height:44px; padding:10px 14px;
+  border:1px solid var(--border); border-radius:12px; background:var(--surface-2);
+  color:var(--text); font-size:14px; cursor:pointer;
+}
+.reset-link { margin:16px auto }
+.reset-dialog {
+  width:min(440px,94vw); max-height:90dvh; overflow:auto; padding:24px;
+  background:var(--surface); color:var(--text); border:1px solid var(--border);
+  border-radius:22px; box-shadow:var(--shadow); line-height:1.5;
+}
+.reset-dialog::backdrop { background:rgb(18 10 30 / 60%) }
+.reset-dialog label { display:grid; gap:8px; margin:18px 0; font-weight:700 }
+.reset-dialog input { min-width:0; padding:12px; border-radius:10px; border:1px solid var(--border); background:var(--surface-2); color:inherit }
+.reset-dialog .primary { background:#a5213c; color:white }
+.reset-dialog .page-actions { flex-wrap:wrap }

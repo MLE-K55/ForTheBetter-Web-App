@@ -6,7 +6,7 @@ import App from './App'
 
 const cloud = vi.hoisted(() => ({
   listener: undefined as undefined | ((event: string, session: unknown) => unknown),
-  getSession: vi.fn(), load: vi.fn(), save: vi.fn(),
+  reset: vi.fn(), getSession: vi.fn(), load: vi.fn(), save: vi.fn(),
 }))
 vi.mock('./lib/supabase', () => ({
   cloudConfigured: true,
@@ -17,6 +17,8 @@ vi.mock('./lib/supabase', () => ({
       return { data: { subscription: { unsubscribe: vi.fn() } } }
     }),
   } },
+  loadJourney: async () => ({ version: null, day: null }),
+  resetJourney: cloud.reset,
   loadCloudProgress: cloud.load,
   saveCloudEntry: cloud.save,
   saveCloudProfile: cloud.save,
@@ -28,7 +30,7 @@ it('syncs the to do list and preserves daily habits when their tab is disabled',
   fireEvent.click(await screen.findByRole('button', { name: 'To do list' }))
   fireEvent.change(screen.getByLabelText('New task'), { target: { value: 'Build my app' } })
   fireEvent.click(screen.getByRole('button', { name: 'Add task' }))
-  await waitFor(() => expect(cloud.save).toHaveBeenCalledWith(user, 'to-do-list', expect.objectContaining({ completed: false })))
+  await waitFor(() => expect(cloud.save).toHaveBeenCalledWith(user, 'to-do-list', expect.objectContaining({ completed: false }), null))
   fireEvent.click(screen.getByRole('switch'))
   fireEvent.click(screen.getByRole('button', { name: 'Daily to do list' }))
   fireEvent.click(screen.getByRole('button', { name: 'Make the bed' }))
@@ -60,7 +62,7 @@ it('offers compact mobile navigation while keeping journal, tasks, and extra too
   fireEvent.click(screen.getByRole('button', { name: 'Tasks' }))
   fireEvent.change(screen.getByLabelText('New task'), { target: { value: 'A small mobile win' } })
   fireEvent.click(screen.getByRole('button', { name: 'Add task' }))
-  await waitFor(() => expect(cloud.save).toHaveBeenCalledWith(user, 'to-do-list', expect.objectContaining({ completed: false })))
+  await waitFor(() => expect(cloud.save).toHaveBeenCalledWith(user, 'to-do-list', expect.objectContaining({ completed: false }), null))
   fireEvent.click(screen.getByRole('button', { name: 'More' }))
   fireEvent.click(screen.getByRole('button', { name: 'Your nine-week journey' }))
   expect(screen.getByRole('heading', { name: 'Nine weeks, one day at a time' })).toBeTruthy()
@@ -218,4 +220,31 @@ it('saves daily reflection task checkmarks separately from task text', async () 
   expect(checkbox.checked).toBe(true)
   fireEvent.click(checkbox)
   expect(checkbox.checked).toBe(false)
+})
+
+it('requires confirmation, preserves data on failure and starts a fresh journey on success', async () => {
+  vi.stubGlobal('scrollTo', vi.fn())
+  cloud.getSession.mockResolvedValue({ data: { session: { user } }, error: null })
+  cloud.load.mockResolvedValue({ 'week-1-my-why': { answers: {}, completed: true, updatedAt: 'now' } })
+  cloud.reset.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce('fresh')
+  render(<App />)
+  const open = await screen.findByRole('button', { name: 'Reset progress' })
+  const dialog = document.querySelector('dialog')!
+  dialog.showModal = () => dialog.setAttribute('open', '')
+  dialog.close = () => dialog.removeAttribute('open')
+  fireEvent.click(open)
+  const erase = screen.getByRole('button', { name: 'Erase progress' })
+  fireEvent.click(erase)
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+  expect(cloud.reset).not.toHaveBeenCalled()
+  fireEvent.click(open)
+  fireEvent.change(screen.getByLabelText('Type RESET to confirm'), { target: { value: 'RESET' } })
+  fireEvent.click(erase)
+  await screen.findByText(/Reset could not be confirmed/)
+  expect(screen.queryByText('My Why')).toBeNull()
+  fireEvent.click(erase)
+  await screen.findByText(/Your journey has restarted/)
+  expect(screen.getByText('My Why')).toBeTruthy()
+  expect(cloud.reset).toHaveBeenCalledWith(user, null, expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/))
+  expect(dialog.open).toBe(false)
 })

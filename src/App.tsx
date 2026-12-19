@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowUp, Bell, Download, Target, BookOpen, Bookmark, Brain, CalendarDays, Check, ChevronLeft, ChevronRight, CircleHelp, ExternalLink, Flame, ListTodo, LockKeyhole, LogOut, MessageCircle, Palette, Settings2, Smartphone, Sparkles, Sprout, X } from 'lucide-react'
+import { RotateCcw, ArrowUp, Bell, Download, Target, BookOpen, Bookmark, Brain, CalendarDays, Check, ChevronLeft, ChevronRight, CircleHelp, ExternalLink, Flame, ListTodo, LockKeyhole, LogOut, MessageCircle, Palette, Settings2, Smartphone, Sparkles, Sprout, X } from 'lucide-react'
 import type { User } from '@supabase/supabase-js'
 import AuthScreen from './components/AuthScreen'
 import BrainDump from './components/BrainDump'
@@ -9,10 +9,10 @@ import { EntryQueue } from './lib/entry-sync'
 import { downloadExport } from './lib/export'
 import EmailReminders from './components/EmailReminders'
 import ReminderSignIn from './components/ReminderSignIn'
-import { readTodos, type TodoStore } from './lib/todos'
+import { localDay, readTodos, type TodoStore } from './lib/todos'
 import { availabilityDay, journalPages, totalDays } from './data/journal'
-import { getStartDate, loadFontMode, loadProgress, loadTheme, saveFontMode, saveProgress, saveTheme } from './lib/storage'
-import { cloudConfigured, loadCloudProgress, saveCloudEntry, saveCloudProfile, supabase } from './lib/supabase'
+import { resetLocalJourney, getStartDate, loadFontMode, loadProgress, loadTheme, saveFontMode, saveProgress, saveTheme } from './lib/storage'
+import { loadJourney, resetJourney, cloudConfigured, loadCloudProgress, saveCloudEntry, saveCloudProfile, supabase } from './lib/supabase'
 import type { FontMode, JournalAnswers, JournalField, ProgressStore, SavedEntry, ThemeName } from './types'
 
 const themes: { id: ThemeName; label: string; hint: string }[] = [
@@ -122,7 +122,12 @@ function App() {
   const [waitingToSync, setWaitingToSync] = useState(false)
   const [deviceSaved, setDeviceSaved] = useState(true)
   const [exportError, setExportError] = useState('')
-  const startDate = useMemo(getStartDate, [])
+  const [startDate, setStartDate] = useState(getStartDate)
+  const resetDialog = useRef<HTMLDialogElement>(null)
+  const [confirmation, setConfirmation] = useState('')
+  const [resetting, setResetting] = useState(false)
+  const [resetError, setResetError] = useState('')
+  const [resetDone, setResetDone] = useState(false)
   const page = journalPages[pageIndex]
   const entry = progress[page.id]
   const answers = entry?.answers || {}
@@ -135,16 +140,19 @@ function App() {
 
   useEffect(() => {
     if (!user) { queue.current = null; return }
-    let active = true
-    const accountQueue = new EntryQueue(user.id, (id, value) => saveCloudEntry(user, id, value), (pending, durable) => {
-      if (active) { setWaitingToSync(pending); setDeviceSaved(durable) }
+    const retryOnline = () => { void queue.current?.flush() }
+    window.addEventListener('online', retryOnline)
+    return () => { window.removeEventListener('online', retryOnline) }
+  }, [user])
+
+  const createQueue = useCallback((account: User, version: string | null) => {
+    const accountQueue = new EntryQueue(account.id, (id, value) => saveCloudEntry(account, id, value, version), (pending, durable) => {
+      if (queue.current === accountQueue) { setWaitingToSync(pending); setDeviceSaved(durable) }
     })
     queue.current = accountQueue
     setWaitingToSync(Boolean(Object.keys(accountQueue.pending).length))
-    const retryOnline = () => { void accountQueue.flush() }
-    window.addEventListener('online', retryOnline)
-    return () => { active = false; window.removeEventListener('online', retryOnline) }
-  }, [user])
+    return accountQueue
+  }, [])
 
   const persistEntry = useCallback((id: string, value: SavedEntry) => {
     const next = { ...latestProgress.current, [id]: value }
@@ -216,8 +224,16 @@ function App() {
       active = false
       setLoadError('Your saved journal is taking longer than expected to load. Please try again.')
     }, 15000)
-    void loadCloudProgress(user).then(entries => {
+    queue.current = null
+    setResetDone(false)
+    setConfirmation('')
+    setResetError('')
+    void loadJourney(user).then(async journey => {
+      const entries = await loadCloudProgress(user)
       if (!active) return
+      const startDate = journey.day || getStartDate()
+      setStartDate(startDate)
+      createQueue(user, journey.version)
       const restored = { ...entries, ...(queue.current?.userId === user.id ? queue.current.pending : {}) }
       latestProgress.current = restored
       setProgress(restored)
@@ -228,7 +244,7 @@ function App() {
       if (active) setLoadError('We could not load your saved journal. Check your connection and try again.')
     }).finally(() => window.clearTimeout(timeout))
     return () => { active = false; window.clearTimeout(timeout) }
-  }, [user, retry, startDate])
+  }, [user, retry, createQueue])
 
   useEffect(() => {
     if (!showHelp) return
@@ -285,6 +301,42 @@ function App() {
     if (user) { void queue.current?.flush(); void saveCloudProfile(user, theme, fontMode).then(() => setSaveError('')).catch(() => setSaveError('Appearance is waiting to sync.')) }
     else setDeviceSaved(saveProgress(latestProgress.current))
   }
+  const openReset = () => {
+    setConfirmation('')
+    setResetError('')
+    setResetDone(false)
+    resetDialog.current?.showModal()
+  }
+
+  const restart = async () => {
+    if (confirmation !== 'RESET' || resetting || waitingToSync) return
+    const current = queue.current
+    const today = localDay()
+    setResetting(true)
+    setResetError('')
+    try {
+      if (user) {
+        if (!current || current.userId !== user.id || Object.keys(current.pending).length) throw new Error()
+        const version = await resetJourney(user, current.version, today)
+        if (current !== queue.current) return
+        createQueue(user, version)
+      } else resetLocalJourney(today)
+      latestProgress.current = {}
+      setProgress({})
+      setStartDate(today)
+      setPageIndex(0)
+      setActiveTab('focus')
+      setDeviceSaved(true)
+      setSaveError('')
+      setExportError('')
+      setResetDone(true)
+      resetDialog.current?.close()
+      window.scrollTo({ top: 0 })
+    } catch {
+      if (current === queue.current) setResetError('Reset could not be confirmed. Refresh and check your progress before trying again.')
+    } finally { setResetting(false) }
+  }
+
   const exportData = () => {
     try { downloadExport(latestProgress.current, theme, fontMode, startDate); setExportError('') }
     catch { setExportError('Could not download your data. Please try again.') }
@@ -319,6 +371,7 @@ function App() {
       {!deviceSaved && <p className="form-error" role="alert">This browser could not keep a recovery copy. Keep the app open until synced, or download your data.</p>}
       {exportError && <p className="form-error" role="alert">{exportError}</p>}
       {saveError && <p className="form-error" role="alert">{saveError}</p>}
+      {resetDone && <p role="status" className="todo-notice">Your journey has restarted at Day 1. <button onClick={() => setResetDone(false)}>Dismiss</button></p>}
       <section className="progress-card">
         <div><span className="kicker"><Flame size={15} /> 9 week journey</span><h1>Day {Math.min(currentDay, totalDays)} of {totalDays}</h1><p>Started {new Date(`${startDate}T12:00:00`).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}</p></div>
         <div className="progress-ring" style={{ '--progress': `${percent * 3.6}deg` } as React.CSSProperties}><span>{percent}%</span></div>
@@ -341,6 +394,7 @@ function App() {
         <button onClick={() => setShowReminders(true)}><Bell />Email reminders<ChevronRight /></button>
         <button onClick={() => setShowHelp(true)}><CircleHelp />Help and app tips<ChevronRight /></button>
         <button onClick={exportData}><Download />Download my data<ChevronRight /></button>
+        <button onClick={openReset}><RotateCcw />Reset progress<ChevronRight /></button>
         {user && <button onClick={() => supabase?.auth.signOut()}><LogOut />Log out<ChevronRight /></button>}
       </div></section> : activeTab === 'focus' ? <TodayFocus store={todos} onChange={saveTodos} journal={isMobile ? <section className="journal-card mobile-journal-entry"><span className="kicker">Your next small step</span><h3>{page.title}</h3><p>A little time to reflect. Your writing saves as you go.</p><button className="primary" onClick={() => setActiveTab('journal')}>Continue today’s journal <ChevronRight size={18} /></button></section> : journalEditor} onOpenTasks={() => setActiveTab('todos')} /> : activeTab === 'todos' || activeTab === 'daily' ? <TodoLists key={user?.id || 'local'} store={todos} onChange={saveTodos} dailyOnly={activeTab === 'daily'} /> : activeTab === 'brain' ? <BrainDump entry={progress['brain-dump']} onSave={saveBrainDump} /> : activeTab === 'journey' ? <section className="journey-panel">
         <div className="section-heading"><div><span className="kicker">Your path</span><h2>Nine weeks, one day at a time</h2></div><Sparkles /></div>
@@ -362,8 +416,23 @@ function App() {
     <footer>
       {isMobile && <p className="desktop-invitation">For more features, try loading on desktop.</p>}
       <div className="footer-details"><button onClick={exportData}><Download size={15} /> Download my data</button><span>{user ? 'Signed in · Your entries are private to your account.' : 'Prototype mode · Entries save privately on this device.'}</span><button onClick={() => setShowTheme(true)}><Settings2 size={15} /> Appearance</button></div>
+      {!isMobile && <button className="reset-link" onClick={openReset}><RotateCcw size={16} />Reset progress</button>}
       <div className="creator-watermark"><img src="/kq-logo-watermark.png" alt="KQ brand logo" /><span>Created by Killer_Queen55</span></div>
     </footer>
+    <dialog ref={resetDialog} className="reset-dialog" aria-labelledby="reset-title" onCancel={event => { if (resetting) event.preventDefault() }}>
+      <h2 id="reset-title">Start over at Day 1?</h2>
+      <p>This permanently clears your journal answers, Brain Dump, tasks, archived goals, steps and daily habits {user ? 'from your account across devices' : 'on this browser'}. You can’t undo this.</p>
+      <p>Your sign-in, appearance and reminder settings stay the same.</p>
+      <button className="secondary" onClick={exportData}>Download a copy first</button>
+      {exportError && <p role="alert">{exportError}</p>}
+      <label>Type RESET to confirm<input autoComplete="off" disabled={resetting} value={confirmation} onChange={event => setConfirmation(event.target.value)} /></label>
+      {waitingToSync && <p role="status">Wait for your changes to sync before resetting.</p>}
+      {resetError && <p role="alert">{resetError}</p>}
+      <div className="page-actions">
+        <button className="secondary" disabled={resetting} onClick={() => resetDialog.current?.close()}>Cancel</button>
+        <button className="primary" disabled={confirmation !== 'RESET' || resetting || waitingToSync} onClick={restart}>{resetting ? 'Resetting…' : 'Erase progress'}</button>
+      </div>
+    </dialog>
     {showReminders && <EmailReminders key={user?.id || 'local'} email={user?.email} onClose={() => setShowReminders(false)} />}
 
     {showTheme && <div className="modal-backdrop" onClick={() => setShowTheme(false)}><section className="theme-modal" onClick={event => event.stopPropagation()}><div className="section-heading"><div><span className="kicker">Make it yours</span><h2>Appearance</h2></div><button className="icon-button" onClick={() => setShowTheme(false)} aria-label="Close appearance">×</button></div><h3 className="option-heading">Color theme</h3><div className="theme-grid">{themes.map(item => <button key={item.id} className={`theme-choice ${theme === item.id ? 'selected' : ''}`} data-preview={item.id} onClick={() => setTheme(item.id)}><span className="theme-swatch"><i /><i /><i /></span><b>{item.label}</b><small>{item.hint}</small>{theme === item.id && <Check size={18} />}</button>)}</div><h3 className="option-heading font-heading">Reading font</h3><div className="font-grid">{fontModes.map(item => <button key={item.id} className={`font-choice ${fontMode === item.id ? 'selected' : ''}`} data-font-preview={item.id} onClick={() => setFontMode(item.id)}><span><b>{item.label}</b><small>{item.hint}</small></span>{fontMode === item.id && <Check size={18} />}</button>)}</div></section></div>}

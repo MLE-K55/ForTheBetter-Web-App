@@ -12,10 +12,11 @@ export function savePending(userId: string, entries: ProgressStore): boolean {
 export class EntryQueue {
   pending: ProgressStore
   private running = false
-  constructor(readonly userId: string, private send: (id: string, entry: SavedEntry) => Promise<void>, private changed: (pending: boolean, durable: boolean) => void) { this.pending = loadPending(userId) }
+  private get storageId() { return this.version ? this.userId + ":" + this.version : this.userId }
+  constructor(readonly userId: string, private send: (id: string, entry: SavedEntry) => Promise<void>, private changed: (pending: boolean, durable: boolean) => void, readonly version: string | null = null) { this.pending = loadPending(this.storageId) }
   add(id: string, entry: SavedEntry) {
     this.pending[id] = entry
-    this.changed(true, savePending(this.userId, this.pending))
+    this.changed(true, savePending(this.storageId, this.pending))
     void this.flush()
   }
   async flush() {
@@ -26,9 +27,9 @@ export class EntryQueue {
         const [id, entry] = Object.entries(this.pending)[0]
         await this.send(id, entry)
         if (this.pending[id] === entry) delete this.pending[id]
-        this.changed(Boolean(Object.keys(this.pending).length), savePending(this.userId, this.pending))
+        this.changed(Boolean(Object.keys(this.pending).length), savePending(this.storageId, this.pending))
       }
-    } catch { this.changed(true, savePending(this.userId, this.pending)) }
+    } catch { this.changed(true, savePending(this.storageId, this.pending)) }
     finally { this.running = false }
   }
 }

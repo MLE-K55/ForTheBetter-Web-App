@@ -59,6 +59,20 @@ export function saveFontMode(font: FontMode) {
   return write(FONT_KEY, font)
 }
 
+export function resetLocalJourney(today: string) {
+  // Write the date first so a failed date write cannot erase entries.
+  const previous = getStartDate()
+  try {
+    localStorage.setItem(START_KEY, today)
+    localStorage.setItem(PROGRESS_KEY, '{}')
+    memory.delete(START_KEY)
+    memory.delete(PROGRESS_KEY)
+  } catch {
+    write(START_KEY, previous)
+    throw new Error('Storage unavailable')
+  }
+}
+
 export function getStartDate(): string {
   const existing = read(START_KEY)
   if (existing && /^\d{4}-\d{2}-\d{2}$/.test(existing) && !Number.isNaN(Date.parse(existing))) return existing
