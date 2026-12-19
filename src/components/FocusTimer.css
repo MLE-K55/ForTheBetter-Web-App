@@ -1,0 +1,54 @@
+.timer-launch, .timer-launch span {
+  display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+}
+.timer-launch {
+  width:100%; margin:16px 0; padding:12px; min-height:48px;
+  background:var(--surface-2); color:var(--text); font-weight:700;
+  border:1px solid var(--border); border-radius:14px; cursor:pointer;
+}
+.timer-launch span { margin-left:auto; font-size:14px }
+.timer-launch svg,.timer-reward svg { color:var(--accent) }
+.timer-dialog {
+  width:min(400px,94vw); padding:24px; border:1px solid var(--border);
+  border-radius:22px; background:var(--surface); color:var(--text);
+  line-height:1.5; overscroll-behavior:contain;
+}
+.timer-dialog::backdrop { background:#100b1abd }
+.timer-dialog h2 { margin:10px 0 16px }
+.timer-duration { display:flex; gap:16px; margin-bottom:16px }
+.timer-duration label { flex:1; font-weight:700 }
+.timer-duration select {
+  display:block; width:100%; margin-top:6px; padding:12px; font:inherit;
+  border:1px solid var(--border); border-radius:12px;
+  background:var(--surface-2); color:var(--text);
+}
+.timer-dialog .page-actions { position:static; flex-wrap:wrap }
+.timer-dialog button { cursor:pointer; min-height:46px }
+.timer-dialog.blackout,.timer-dialog.blackout::backdrop { background:#000 }
+.timer-dialog.blackout {
+  width:100%; height:100dvh; max-width:none; max-height:none;
+  border:0; border-radius:0; color:white; padding:0; margin:0;
+}
+.timer-wake { display:block; width:100%; height:100%; border:0; background:black; outline:none!important }
+.timer-controls {
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  min-height:100%; padding:20px; gap:14px;
+}
+.timer-controls strong { font:600 min(13vw,76px) monospace }
+.timer-controls button {
+  color:white; background:#181818; border:1px solid #555;
+  border-radius:14px; padding:12px 18px;
+}
+.timer-reward { text-align:center }
+.timer-reward .primary { border-radius:14px; padding:10px 30px; font-weight:700 }
+.confetti { position:absolute; inset:0; overflow:hidden; pointer-events:none }
+.confetti i {
+  position:absolute; top:-16px; width:7px; height:12px;
+  background:var(--accent); animation:coin-shower 1.65s ease-in forwards;
+}
+.confetti i:nth-child(even) { background:var(--accent-2); border-radius:50% }
+.confetti i:nth-child(3n) { background:color-mix(in srgb,var(--accent) 55%,white) }
+:root[data-theme='lavender'] .confetti i:nth-child(3n) { background:#ffcc54; clip-path:polygon(50% 0,65% 35%,100% 50%,65% 65%,50% 100%,35% 65%,0 50%,35% 35%) }
+:root[data-theme='sunrise'] .confetti i:nth-child(even) { background:#ff9741 }
+@keyframes coin-shower { to { transform:translate(var(--drift),420px) rotate(540deg) } }
+@media (prefers-reduced-motion:reduce) { .confetti { display:none } }

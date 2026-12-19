@@ -229,7 +229,7 @@ it('requires confirmation, preserves data on failure and starts a fresh journey 
   cloud.reset.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce('fresh')
   render(<App />)
   const open = await screen.findByRole('button', { name: 'Reset progress' })
-  const dialog = document.querySelector('dialog')!
+  const dialog = document.querySelector<HTMLDialogElement>('.reset-dialog')!
   dialog.showModal = () => dialog.setAttribute('open', '')
   dialog.close = () => dialog.removeAttribute('open')
   fireEvent.click(open)

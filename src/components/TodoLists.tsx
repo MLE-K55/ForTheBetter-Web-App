@@ -4,7 +4,7 @@ import GoalSteps from './GoalSteps'
 import { supabase } from '../lib/supabase'
 import { localDay, moveTodo, newTodo, type Todo, type TodoStore } from '../lib/todos'
 
-export default function TodoLists({ store, onChange, dailyOnly }: { store: TodoStore; onChange: (value: TodoStore) => void; dailyOnly: boolean }) {
+export default function TodoLists({ timer, store, onChange, dailyOnly }: { timer?: React.ReactNode; store: TodoStore; onChange: (value: TodoStore) => void; dailyOnly: boolean }) {
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('active')
   const [draft, setDraft] = useState('')
@@ -94,6 +94,7 @@ export default function TodoLists({ store, onChange, dailyOnly }: { store: TodoS
   }
   const dailyCard = <section className="todo-card daily-card">
     <div className="todo-heading"><div><span className="kicker"><Sprout size={15} /> A little every day</span><h2>Daily to do list</h2></div><button className="daily-toggle" role="switch" aria-label="Enable daily to do list" aria-checked={store.dailyEnabled} onClick={toggleDaily}><span /></button></div>
+    {timer}
     <p className="todo-intro">Small wins can make the next step feel more manageable. Dopamine plays a role in reward learning and motivation. Small, achievable actions give you a clear way to see progress, and repeating them in the same context helps build habits.</p>
     <p className="kaizen-note">Kaizen is about small, continuous improvements. Make the bed, stretch, drink water—then take one small step toward the bigger things.</p>
     <details className="todo-science"><summary>Why small steps help</summary><p>A simple action gives you a clear place to start. Try attaching it to something you already do, such as stretching after brushing your teeth.</p><a href="https://discovery.ucl.ac.uk/id/eprint/10118622/" target="_blank" rel="noreferrer">Research on repetition and habits</a><a href="https://doi.org/10.1073/pnas.1014269108" target="_blank" rel="noreferrer">Research on dopamine and reward learning</a></details>

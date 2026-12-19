@@ -4,6 +4,7 @@ import type { User } from '@supabase/supabase-js'
 import AuthScreen from './components/AuthScreen'
 import BrainDump from './components/BrainDump'
 import TodoLists from './components/TodoLists'
+import FocusTimer, { TimerButton } from './components/FocusTimer'
 import TodayFocus from './components/TodayFocus'
 import { EntryQueue } from './lib/entry-sync'
 import { downloadExport } from './lib/export'
@@ -127,6 +128,7 @@ function App() {
   const [confirmation, setConfirmation] = useState('')
   const [resetting, setResetting] = useState(false)
   const [resetError, setResetError] = useState('')
+  const [timerSetup, setTimerSetup] = useState(false)
   const [resetDone, setResetDone] = useState(false)
   const page = journalPages[pageIndex]
   const entry = progress[page.id]
@@ -213,6 +215,7 @@ function App() {
     if (!cloudConfigured) return
     setProgress({})
     setLoadedUserId(null)
+    setTimerSetup(false)
     setLoadError('')
     setSaveError('')
     setPageIndex(0)
@@ -337,6 +340,8 @@ function App() {
     } finally { setResetting(false) }
   }
 
+  const saveTimer = useCallback((value: SavedEntry) => persistEntry('focus-timer', value), [persistEntry])
+
   const exportData = () => {
     try { downloadExport(latestProgress.current, theme, fontMode, startDate); setExportError('') }
     catch { setExportError('Could not download your data. Please try again.') }
@@ -350,6 +355,8 @@ function App() {
   if (loadError) return <main className="loading-screen" role="alert"><p>{loadError}</p><button className="primary" onClick={() => setRetry(value => value + 1)}>Try again</button></main>
   if (user && loadedUserId !== user.id) return <div className="loading-screen"><p>Loading your saved journal…</p></div>
 
+  const timer = progress['focus-timer']
+  const timerButton = <TimerButton coins={Number(timer?.answers.coins || 0)} open={() => setTimerSetup(true)} />
   const journalEditor = <article className="journal-card">
         <div className="journal-heading"><div><span className="kicker">{page.eyebrow}</span><h2>{page.title}</h2></div>{entry?.completed && <span className="done-badge"><Check size={15} /> Complete</span>}</div>
         {page.sourceStatus === 'draft' && <p className="draft-note">This heading came from the original book. These questions are still a draft because the source PDF repeats earlier pages.</p>}
@@ -396,7 +403,7 @@ function App() {
         <button onClick={exportData}><Download />Download my data<ChevronRight /></button>
         <button onClick={openReset}><RotateCcw />Reset progress<ChevronRight /></button>
         {user && <button onClick={() => supabase?.auth.signOut()}><LogOut />Log out<ChevronRight /></button>}
-      </div></section> : activeTab === 'focus' ? <TodayFocus store={todos} onChange={saveTodos} journal={isMobile ? <section className="journal-card mobile-journal-entry"><span className="kicker">Your next small step</span><h3>{page.title}</h3><p>A little time to reflect. Your writing saves as you go.</p><button className="primary" onClick={() => setActiveTab('journal')}>Continue today’s journal <ChevronRight size={18} /></button></section> : journalEditor} onOpenTasks={() => setActiveTab('todos')} /> : activeTab === 'todos' || activeTab === 'daily' ? <TodoLists key={user?.id || 'local'} store={todos} onChange={saveTodos} dailyOnly={activeTab === 'daily'} /> : activeTab === 'brain' ? <BrainDump entry={progress['brain-dump']} onSave={saveBrainDump} /> : activeTab === 'journey' ? <section className="journey-panel">
+      </div></section> : activeTab === 'focus' ? <TodayFocus timer={timerButton} store={todos} onChange={saveTodos} journal={isMobile ? <section className="journal-card mobile-journal-entry"><span className="kicker">Your next small step</span><h3>{page.title}</h3><p>A little time to reflect. Your writing saves as you go.</p><button className="primary" onClick={() => setActiveTab('journal')}>Continue today’s journal <ChevronRight size={18} /></button></section> : journalEditor} onOpenTasks={() => setActiveTab('todos')} /> : activeTab === 'todos' || activeTab === 'daily' ? <TodoLists timer={timerButton} key={user?.id || 'local'} store={todos} onChange={saveTodos} dailyOnly={activeTab === 'daily'} /> : activeTab === 'brain' ? <BrainDump entry={progress['brain-dump']} onSave={saveBrainDump} /> : activeTab === 'journey' ? <section className="journey-panel">
         <div className="section-heading"><div><span className="kicker">Your path</span><h2>Nine weeks, one day at a time</h2></div><Sparkles /></div>
         {Array.from({ length: 9 }, (_, weekIndex) => {
           const weekPages = journalPages.map((item, index) => ({ item, index })).filter(({ item }) => item.week === weekIndex + 1)
@@ -419,9 +426,10 @@ function App() {
       {!isMobile && <button className="reset-link" onClick={openReset}><RotateCcw size={16} />Reset progress</button>}
       <div className="creator-watermark"><img src="/kq-logo-watermark.png" alt="KQ brand logo" /><span>Created by Killer_Queen55</span></div>
     </footer>
+    <FocusTimer key={user?.id || 'local'} entry={timer} setup={timerSetup} close={() => setTimerSetup(false)} save={saveTimer} />
     <dialog ref={resetDialog} className="reset-dialog" aria-labelledby="reset-title" onCancel={event => { if (resetting) event.preventDefault() }}>
       <h2 id="reset-title">Start over at Day 1?</h2>
-      <p>This permanently clears your journal answers, Brain Dump, tasks, archived goals, steps and daily habits {user ? 'from your account across devices' : 'on this browser'}. You can’t undo this.</p>
+      <p>This permanently clears your journal answers, Brain Dump, tasks, archived goals, steps, daily habits and focus coins {user ? 'from your account across devices' : 'on this browser'}. You can’t undo this.</p>
       <p>Your sign-in, appearance and reminder settings stay the same.</p>
       <button className="secondary" onClick={exportData}>Download a copy first</button>
       {exportError && <p role="alert">{exportError}</p>}
