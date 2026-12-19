@@ -1,4 +1,4 @@
-export type ThemeName = 'light' | 'dark' | 'pastel' | 'hacker' | 'gothic' | 'zen'
+export type ThemeName = 'light' | 'dark' | 'pastel' | 'hacker' | 'gothic' | 'zen' | 'lavender' | 'sunrise'
 export type FontMode = 'default' | 'adhd' | 'dyslexic'
 
 export type FieldKind = 'text' | 'textarea' | 'date' | 'checklist' | 'rating'

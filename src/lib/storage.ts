@@ -43,7 +43,7 @@ export function saveProgress(progress: ProgressStore) {
 
 export function loadTheme(): ThemeName {
   const theme = read(THEME_KEY) as ThemeName
-  return ['light', 'dark', 'pastel', 'hacker', 'gothic', 'zen'].includes(theme) ? theme : 'light'
+  return ['light', 'dark', 'pastel', 'hacker', 'gothic', 'zen', 'lavender', 'sunrise'].includes(theme) ? theme : 'light'
 }
 
 export function saveTheme(theme: ThemeName) {

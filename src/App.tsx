@@ -21,6 +21,8 @@ const themes: { id: ThemeName; label: string; hint: string }[] = [
   { id: 'pastel', label: 'Pastel', hint: 'Candy fairy' },
   { id: 'hacker', label: 'Hacker', hint: 'Matrix green' },
   { id: 'gothic', label: 'Gothic', hint: 'Velvet & candlelight' },
+  { id: 'lavender', label: 'Lavender', hint: '8-bit clouds & stars' },
+  { id: 'sunrise', label: 'Sunrise', hint: 'Pink & orange skies' },
   { id: 'zen', label: 'Zen', hint: 'Sage & clear water' },
 ]
 
@@ -308,7 +310,7 @@ function App() {
 
   return <div className="app-shell">
     <header className="topbar">
-      <div className="topbar-left"><button className="brand" onClick={() => setPageIndex(Math.min(pageIndex, maxUnlocked))} aria-label="For The Better home"><img className="brand-logo" src={`/logos/ftb-${theme}.png`} alt="" /><span><b>For The Better</b><small>Small steps. Real change.</small></span></button></div>
+      <div className="topbar-left"><button className="brand" onClick={() => setPageIndex(Math.min(pageIndex, maxUnlocked))} aria-label="For The Better home"><img className="brand-logo" src={`/logos/ftb-${theme === 'lavender' || theme === 'sunrise' ? 'pastel' : theme}.png`} alt="" /><span><b>For The Better</b><small>Small steps. Real change.</small></span></button></div>
       <div className="header-actions">{isMobile ? <button className="icon-button" aria-label="Open settings and more" onClick={() => setActiveTab('more')}><Settings2 size={22} /></button> : <><button className="help-button" onClick={() => setShowHelp(true)} aria-label="Open help and app tips" aria-haspopup="dialog"><CircleHelp size={22} /></button><button className="icon-button" onClick={() => setShowReminders(true)} aria-label="Email reminders"><Bell size={20} /></button><button className="icon-button" onClick={() => setShowTheme(true)} aria-label="Choose appearance"><Palette size={20} /></button><button className="logout-button" onClick={() => user && supabase?.auth.signOut()}><LogOut size={16} /> Log out</button></>}</div>
     </header>
 

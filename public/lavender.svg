@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 80" shape-rendering="crispEdges">
+  <defs>
+    <g id="cloud">
+      <path fill="#ad8eda" d="M0 12h2V9h4V6h5V3h3V1h10v2h3v4h5v2h3v3h3v7h-3v2H3v-2H0z"/>
+      <path fill="#fffaff" d="M1 13h2v-3h4V7h5V4h3V2h8v2h3v4h5v2h3v3h3v5h-3v2H4v-2H1z"/>
+      <path fill="#e7d7ff" d="M1 15h3v2h30v-2h3v3h-3v2H4v-2H1z"/>
+      <path fill="#674d91" d="M13 11h2v3h-2zm10 0h2v3h-2zm-6 2h1v1h2v-1h1v2h-4z"/>
+      <path fill="#ffb3d5" d="M9 14h4v2H9zm16 0h4v2h-4z"/>
+    </g>
+    <path id="star" fill="#fff1a9" stroke="#c38bb6" stroke-width=".6" d="M5 0h2v3h2v2h3v2H9v2H7v3H5V9H3V7H0V5h3V3h2z"/>
+  </defs>
+  <use href="#cloud" x="9" y="9"/><use href="#cloud" x="88" y="46"/>
+  <use href="#star" x="58" y="20"/><use href="#star" x="114" y="6"/><use href="#star" x="27" y="54"/>
+  <path fill="white" d="M82 7h2v3h3v2h-3v3h-2v-3h-3v-2h3zM63 58h2v3h3v2h-3v3h-2v-3h-3v-2h3zM134 33h2v2h-2zM51 43h2v2h-2zM9 68h2v2H9zM97 29h2v2h-2z"/>
+</svg>
